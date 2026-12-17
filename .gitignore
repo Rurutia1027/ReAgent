@@ -1,0 +1,25 @@
+target/
+temp
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### VS Code ###
+.vscode/
+
+### Env ###
+.env
+.env.local
+
+### OS ###
+.DS_Store
+
+### Out ###
+.output/
+docs/temp

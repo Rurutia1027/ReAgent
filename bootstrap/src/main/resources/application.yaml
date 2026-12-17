@@ -1,0 +1,10 @@
+server:
+  port: 9090
+  servlet:
+    context-path: /api/reagent
+
+spring:
+  application:
+    name: reagent-service
+
+# Fill in by phase: datasource / redis / ai.providers / agent / rag
