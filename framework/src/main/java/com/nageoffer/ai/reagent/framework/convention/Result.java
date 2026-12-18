@@ -1,0 +1,24 @@
+package com.nageoffer.ai.reagent.framework.convention;
+
+import lombok.Data;
+import lombok.experimental.Accessors;
+
+import java.io.Serial;
+import java.io.Serializable;
+
+@Data
+@Accessors(chain = true)
+public class Result<T> implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 997901862430902371L;
+
+    public static final String SUCCESS_CODE = "0";
+    private String code;
+    private String message;
+    private T data;
+    private String requestId;
+
+    public boolean isSuccess() {
+        return SUCCESS_CODE.equals(code);
+    }
+}
