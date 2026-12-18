@@ -29,7 +29,7 @@ public final class IdempotentConsumeAspect {
             return redis.call('SET', key, value, 'NX', 'GET', 'PX', expire_time_ms)
             """;
 
-    @Around("@annotation(com.nageoffer.ai.ragent.framework.idempotent.IdempotentConsume)")
+    @Around("@annotation(com.nageoffer.ai.reagent.framework.idempotent.IdempotentConsume)")
     public Object idempotentConsume(ProceedingJoinPoint joinPoint) throws Throwable {
         IdempotentConsume idempotentConsume = getIdempotentConsumeAnnotation(joinPoint);
         String uniqueKey = idempotentConsume.keyPrefix()

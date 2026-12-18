@@ -34,7 +34,6 @@ public final class TaskCancellation {
         if (cause instanceof CancellationException cancellation) {
             return cancellation;
         }
-
         CancellationException cancellation = new CancellationException("Task cancelled");
         if (cause != null) {
             cancellation.initCause(cause);

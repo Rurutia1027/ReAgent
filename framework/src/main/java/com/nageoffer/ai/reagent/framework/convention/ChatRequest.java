@@ -21,6 +21,5 @@ public class ChatRequest {
     private Integer topK;
     private Integer maxTokens;
     private Boolean thinking;
-    private Boolean jsonOutput;
     private Boolean enableTools;
 }

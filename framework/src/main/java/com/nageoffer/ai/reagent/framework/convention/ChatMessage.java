@@ -141,6 +141,4 @@ public class ChatMessage {
         message.setThinkingDuration(thinkingDuration);
         return message;
     }
-
-
 }

@@ -45,7 +45,7 @@ public final class IdempotentSubmitAspect {
     @Value("${ragent.eval.enabled:false}")
     private boolean evalEnabled;
 
-    @Around("@annotation(com.nageoffer.ai.ragent.framework.idempotent.IdempotentSubmit)")
+    @Around("@annotation(com.nageoffer.ai.reagent.framework.idempotent.IdempotentSubmit)")
     public Object idempotentSubmit(ProceedingJoinPoint joinPoint) throws Throwable {
         if (evalEnabled) {
             return joinPoint.proceed();
