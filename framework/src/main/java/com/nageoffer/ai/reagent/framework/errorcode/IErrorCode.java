@@ -1,4 +1,6 @@
 package com.nageoffer.ai.reagent.framework.errorcode;
 
-public class IErrorCode {
+public interface IErrorCode {
+    String code();
+    String message();
 }

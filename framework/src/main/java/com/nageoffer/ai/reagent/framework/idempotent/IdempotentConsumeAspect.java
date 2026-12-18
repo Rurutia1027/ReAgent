@@ -1,0 +1,82 @@
+package com.nageoffer.ai.reagent.framework.idempotent;
+
+import com.nageoffer.ai.reagent.framework.exception.ServiceException;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.aspectj.lang.ProceedingJoinPoint;
+import org.aspectj.lang.annotation.Around;
+import org.aspectj.lang.annotation.Aspect;
+import org.aspectj.lang.reflect.MethodSignature;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.RedisScript;
+import org.springframework.stereotype.Component;
+
+import java.lang.reflect.Method;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+@Slf4j
+@Aspect
+@Component
+@RequiredArgsConstructor
+public final class IdempotentConsumeAspect {
+    private final StringRedisTemplate stringRedisTemplate;
+
+    private static final String LUA_SCRIPT = """
+            local key = KEYS[1]
+            local value = ARGV[1]
+            local expire_time_ms = ARGV[2]
+            return redis.call('SET', key, value, 'NX', 'GET', 'PX', expire_time_ms)
+            """;
+
+    @Around("@annotation(com.nageoffer.ai.ragent.framework.idempotent.IdempotentConsume)")
+    public Object idempotentConsume(ProceedingJoinPoint joinPoint) throws Throwable {
+        IdempotentConsume idempotentConsume = getIdempotentConsumeAnnotation(joinPoint);
+        String uniqueKey = idempotentConsume.keyPrefix()
+                + SpELUtil.parseKey(idempotentConsume.key(),
+                ((MethodSignature) joinPoint.getSignature()).getMethod(), joinPoint.getArgs());
+        long keyTimeoutSeconds = idempotentConsume.keyTimeout();
+        String absentAndGet = stringRedisTemplate.execute(
+                RedisScript.of(LUA_SCRIPT, String.class),
+                List.of(uniqueKey),
+                IdempotentConsumeStatusEnum.CONSUMING.getCode(),
+                String.valueOf(TimeUnit.SECONDS.toMillis(keyTimeoutSeconds))
+        );
+
+        boolean errorFlag = IdempotentConsumeStatusEnum.isError(absentAndGet);
+        if (errorFlag) {
+            log.warn("[{}] MQ repeated consumption, wait for delayed retry.", uniqueKey);
+            throw new ServiceException(String.format("Message consumer idempotency " +
+                    "exception, idempotency key: %s", uniqueKey));
+        }
+
+        if (IdempotentConsumeStatusEnum.CONSUMED.getCode().equals(absentAndGet)) {
+            log.info("[{}] MQ consumption already completed, skip.", uniqueKey);
+            return null;
+        }
+
+        try {
+            Object result = joinPoint.proceed();
+            stringRedisTemplate.opsForValue().set(
+                    uniqueKey,
+                    IdempotentConsumeStatusEnum.CONSUMED.getCode(),
+                    keyTimeoutSeconds,
+                    TimeUnit.SECONDS
+            );
+            return result;
+        } catch (Throwable ex) {
+            stringRedisTemplate.delete(uniqueKey);
+            throw ex;
+        }
+    }
+
+    public static IdempotentConsume
+    getIdempotentConsumeAnnotation(ProceedingJoinPoint joinPoint)
+            throws NoSuchMethodException {
+        MethodSignature methodSignature = (MethodSignature) joinPoint.getSignature();
+        Method targetMethod =
+                joinPoint.getTarget().getClass().getDeclaredMethod(methodSignature.getName()
+                        , methodSignature.getMethod().getParameterTypes());
+        return targetMethod.getAnnotation(IdempotentConsume.class);
+    }
+}
