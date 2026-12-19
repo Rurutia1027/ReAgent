@@ -1,4 +1,4 @@
-# ReAgent
+# ReAgent | [![CI](https://github.com/Rurutia1027/ReAgent/actions/workflows/ci.yml/badge.svg)](https://github.com/Rurutia1027/ReAgent/actions/workflows/ci.yml)
 
 A vertical-slice rewrite practice project based on [nageoffer/ragent](https://github.com/nageoffer/ragent).
 
