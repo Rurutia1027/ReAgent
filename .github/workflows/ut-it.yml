@@ -1,0 +1,37 @@
+name: UT and IT
+
+# 只在代码进入 main 时跑：合并、squash、rebase 都会落到对 main 的 push。
+# 功能分支 push 和指向 main 的 PR 都不触发。
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ut-it-main
+  cancel-in-progress: true
+
+jobs:
+  ut-it:
+    name: Unit and integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Check Docker
+        run: docker info
+
+      - name: Run unit tests and integration tests
+        run: mvn -B -ntp verify
